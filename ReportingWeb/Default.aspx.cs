@@ -299,6 +299,12 @@ public partial class _Default : Page
         }
     }
 
+    private static readonly string[] ValidMonths =
+    {
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+};
+
     private void GenerateBankSt()
     {
         ReportDocument crp = null;
@@ -313,6 +319,7 @@ public partial class _Default : Page
             string dbName = Request.QueryString["key"];
             string reportName = Request.QueryString["reportName"];
             string empCategory = Request.QueryString["empCategory"];
+            string format = Request.QueryString["format"];   // "excel" or empty (PDF)
 
             if (string.IsNullOrEmpty(reportName))
                 reportName = "BankStatement";
@@ -322,32 +329,27 @@ public partial class _Default : Page
             if (string.IsNullOrEmpty(empCategory))
                 throw new Exception("empCategory missing");
 
+            // The table name is built from these values and cannot be a SQL parameter,
+            // so validate them strictly.
+            if (Array.IndexOf(ValidMonths, mnt) < 0)
+                throw new Exception("Invalid month");
+
+            int yearNo;
+            if (!int.TryParse(year, out yearNo) || yearNo < 2000 || yearNo > 2100)
+                throw new Exception("Invalid year");
+
             // CONNECTION
             string connectionString = GetConnectionString(dbName);
-       //     $"Server=103.7.112.190,1433;" +
-       //$"Database={dbName};" +
-       //$"User Id=myuser;" +
-       //$"Password=1234;" +
-       //$"TrustServerCertificate=True;";
-            string tableName = "";
-            if (empCategory== "OFFICER")
+
+            // TABLE
+            string tableName;
+            switch (empCategory)
             {
-                 tableName = $"MasterOfficer_Pay_{mnt}_{year}";
-            }
-            else if(empCategory== "STAFF")
-            {
-                // TABLE
-                tableName = $"MasterStaff_Pay_{mnt}_{year}";
-            }
-            else if (empCategory == "NPS")
-            {
-                // TABLE
-                tableName = $"MasterWorkerNps_Pay_{mnt}_{year}";
-            }
-            else if (empCategory == "WAGES")
-            {
-                // TABLE
-                tableName = $"MasterWorkerWages_Pay_{mnt}_{year}";
+                case "OFFICER": tableName = $"MasterOfficer_Pay_{mnt}_{yearNo}"; break;
+                case "STAFF": tableName = $"MasterStaff_Pay_{mnt}_{yearNo}"; break;
+                case "NPS": tableName = $"MasterWorkerNps_Pay_{mnt}_{yearNo}"; break;
+                case "WAGES": tableName = $"MasterWorkerWages_Pay_{mnt}_{yearNo}"; break;
+                default: throw new Exception("Invalid empCategory");
             }
 
             // QUERY
@@ -355,8 +357,7 @@ public partial class _Default : Page
             SELECT *
             FROM [{tableName}]
             WHERE BNKNAM = @bankName
-            order by ACNO
-            ";
+            ORDER BY ACNO";
 
             DataSet ds = new DataSet();
 
@@ -386,17 +387,36 @@ public partial class _Default : Page
             Response.Clear();
             Response.Buffer = false;
 
-            crp.ExportToHttpResponse(
-                ExportFormatType.PortableDocFormat,
-                Response,
-                false,
-                "BankStatement"
-            );
+            if (string.Equals(format, "excel", StringComparison.OrdinalIgnoreCase))
+            {
+                // EXCEL
+                crp.ExportToHttpResponse(
+                    ExportFormatType.ExcelWorkbook,   // or ExportFormatType.Excel for formatted output
+                    Response,
+                    true,                             // as attachment
+                    "BankStatement"
+                );
+            }
+            else
+            {
+                // PDF (default, used by the iframe)
+                crp.ExportToHttpResponse(
+                    ExportFormatType.PortableDocFormat,
+                    Response,
+                    false,
+                    "BankStatement"
+                );
+            }
+        }
+        catch (System.Threading.ThreadAbortException)
+        {
+            // Normal: ExportToHttpResponse ends the response.
+            // Write nothing here, or the file will be corrupted.
         }
         catch (Exception ex)
         {
             Response.Clear();
-            Response.Write($"<h3>Error</h3>{ex.Message}");
+            Response.Write($"<h3>Error</h3>{Server.HtmlEncode(ex.Message)}");
         }
         finally
         {
