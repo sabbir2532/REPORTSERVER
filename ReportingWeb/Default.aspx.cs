@@ -77,7 +77,7 @@ public partial class _Default : Page
             string empno = Request.QueryString["empno"];
             string mnt = Request.QueryString["mnt"];
             string year = Request.QueryString["year"];
-
+            string isprocess= Request.QueryString["isprocess"];
             string dbName = Request.QueryString["key"];
             string reportName = Request.QueryString["reportName"];
             string empCategory = Request.QueryString["empCategory"];
@@ -105,11 +105,6 @@ public partial class _Default : Page
             // =========================================
 
             string connectionString = GetConnectionString(dbName);
-     //       $"Server=103.7.112.190,1433;" +
-     //$"Database={dbName};" +
-     //$"User Id=myuser;" +
-     //$"Password=1234;" +
-     //$"TrustServerCertificate=True;";
 
             // =========================================
             // 4. DYNAMIC TABLE
@@ -120,8 +115,8 @@ public partial class _Default : Page
                 
             if (empCategory == "OFFICER")
             {
-
-                tableName = $"MasterOfficer_Pay_{mnt}_{year}";
+                 tableName = isprocess == "1"? "MasterOfficer_Pay" : $"MasterOfficer_Pay_{mnt}_{year}";
+               
                 reportName = "PaySlipOfficer_LHB";
                 reportPath = Server.MapPath(
                     $"~/{dbName}/{reportName}.rpt");
@@ -129,7 +124,8 @@ public partial class _Default : Page
             else if (empCategory == "STAFF")
             {
                 // TABLE
-                tableName = $"MasterStaff_Pay_{mnt}_{year}";
+                tableName = isprocess == "1" ? "MasterStaff_Pay" : $"MasterStaff_Pay_{mnt}_{year}";
+
                 reportName = "PaySlipOfficer_Staff";
                 reportPath = Server.MapPath(
                     $"~/{dbName}/{reportName}.rpt");
@@ -137,7 +133,8 @@ public partial class _Default : Page
             else if (empCategory == "NPS")
             {
                 // TABLE
-                tableName = $"MasterWorkerNps_Pay_{mnt}_{year}";
+                tableName = isprocess == "1" ? "MasterWorkerNps_Pay" : $"MasterWorkerNps_Pay_{mnt}_{year}";
+
                 reportName = "PaySlipOfficer_NPS";
                 reportPath = Server.MapPath(
                     $"~/{dbName}/{reportName}.rpt");
@@ -145,7 +142,8 @@ public partial class _Default : Page
             else if (empCategory == "WAGES")
             {
                 // TABLE
-                tableName = $"MasterWorkerWages_Pay_{mnt}_{year}";
+                tableName = isprocess == "1" ? "MasterWorkerWages_Pay" : $"MasterWorkerWages_Pay_{mnt}_{year}";
+
                 reportName = "PaySlipOfficer_Wages";
                 reportPath = Server.MapPath(
                     $"~/{dbName}/{reportName}.rpt");
